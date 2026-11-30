@@ -1,7 +1,6 @@
 <?php
 require_once 'auth.php';
 
-// Requerir login
 require_login();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -13,14 +12,12 @@ if (empty($session_token)) {
     die("Error: No se proporcionó sesión.");
 }
 
-// Generar número de ingreso único (Ej: ING-20231015-001)
 $hoy = date('Ymd');
 $stmt_last = $pdo->prepare("SELECT numero_ingreso FROM ingresos WHERE numero_ingreso LIKE :prefijo ORDER BY id DESC LIMIT 1");
 $stmt_last->execute([':prefijo' => "ING-$hoy-%"]);
 $last_ingreso = $stmt_last->fetchColumn();
 
 if ($last_ingreso) {
-    // Extraer el último número y sumar 1
     $partes = explode('-', $last_ingreso);
     $consecutivo = intval(end($partes)) + 1;
 } else {
@@ -28,7 +25,6 @@ if ($last_ingreso) {
 }
 $numero_ingreso = "ING-$hoy-" . str_pad($consecutivo, 3, '0', STR_PAD_LEFT);
 
-// Recoger datos del formulario
 $cliente_cedula = trim($_POST['cliente_cedula'] ?? '');
 $cliente_nombre = trim($_POST['cliente_nombre'] ?? '');
 $cliente_celular = trim($_POST['cliente_celular'] ?? '');
@@ -41,7 +37,6 @@ $equipo_serie = trim($_POST['equipo_serie'] ?? '');
 
 $estado_fisico = trim($_POST['estado_fisico'] ?? '');
 
-// Checklist dinámicos booleanos
 $trae_cargador = isset($_POST['trae_cargador']) ? 1 : 0;
 $bateria_ok = isset($_POST['bateria_ok']) ? 1 : 0;
 $pantalla_ok = isset($_POST['pantalla_ok']) ? 1 : 0;
@@ -58,7 +53,6 @@ $cables_adicionales = trim($_POST['cables_adicionales'] ?? '');
 $detalles = trim($_POST['detalles_realizar'] ?? '');
 $usuario_id = $_POST['tecnico_id'] ?? $_SESSION['user_id'];
 
-// --- Hardware Extra (Fase 6 y 7) ---
 $hw_ram_tipo = $_POST['hw_ram_tipo'] ?? null;
 $hw_ram_capacidad = $_POST['hw_ram_capacidad'] ?? null;
 $hw_ram_cantidad = !empty($_POST['hw_ram_cantidad']) ? (int) $_POST['hw_ram_cantidad'] : null;
@@ -70,11 +64,9 @@ $hw_pantalla = trim($_POST['hw_pantalla'] ?? null);
 $chk_webcam = isset($_POST['chk_webcam']) ? 1 : 0;
 $chk_puertos_usb = isset($_POST['chk_puertos_usb']) ? 1 : 0;
 
-// Opciones Avanzadas (Fase 7)
 $cliente_acepta_apertura = isset($_POST['cliente_acepta_apertura']) ? 1 : 0;
 $password_equipo = trim($_POST['password_equipo'] ?? '');
 
-// Procesar Array Dinámico de Discos (Fase 7)
 $hw_almacenamiento_json = null;
 if (isset($_POST['disco_capacidad']) && is_array($_POST['disco_capacidad'])) {
     $discos = [];
@@ -93,13 +85,11 @@ if (isset($_POST['disco_capacidad']) && is_array($_POST['disco_capacidad'])) {
     }
 }
 
-// Procesar Array Dinámico de Repuestos (Fase 7)
 $piezas_reemplazo_json = null;
 if (isset($_POST['rep_nueva']) && is_array($_POST['rep_nueva'])) {
     $repuestos = [];
     $total = count($_POST['rep_nueva']);
     for ($i = 0; $i < $total; $i++) {
-        // Solo guardar si hay pieza nueva
         if (!empty(trim($_POST['rep_nueva'][$i]))) {
             $repuestos[] = [
                 'antigua' => trim($_POST['rep_antigua'][$i] ?? ''),
@@ -116,7 +106,6 @@ if (isset($_POST['rep_nueva']) && is_array($_POST['rep_nueva'])) {
 try {
     $pdo->beginTransaction();
 
-    // 0. Registrar/Actualizar CRM de Clientes Local (Fase 6)
     if (!empty($cliente_cedula)) {
         $sql_crm = "INSERT INTO clientes (cedula_ruc, nombres, celular, correo) 
                     VALUES (:cedula, :nombres, :celular, :correo) 
@@ -131,7 +120,6 @@ try {
         ]);
     }
 
-    // 1. Insertar el Ingreso Principal Automáticamente
     $sql = "INSERT INTO ingresos (
                 numero_ingreso, cliente_cedula, cliente_nombre, cliente_celular, cliente_correo,
                 equipo_tipo, equipo_marca, equipo_modelo, equipo_serie, estado_fisico,
@@ -196,7 +184,6 @@ try {
 
     $ingreso_id = $pdo->lastInsertId();
 
-    // 2. Asociar y mover fotos temporales a definitivas
     $stmt_fotos = $pdo->prepare("SELECT id, ruta_archivo FROM fotos_temporales WHERE session_token = :token");
     $stmt_fotos->execute([':token' => $session_token]);
     $fotos_temp = $stmt_fotos->fetchAll();
@@ -214,9 +201,7 @@ try {
             $nombre_archivo = basename($ruta_temp);
             $ruta_nueva = $dir_final . $nombre_archivo;
 
-            // Mover archivo
             if (rename($ruta_temp, $ruta_nueva)) {
-                // Insertar en fotos_ingreso
                 $stmt_insert_foto->execute([
                     ':iid' => $ingreso_id,
                     ':ruta' => $ruta_nueva
@@ -225,7 +210,6 @@ try {
         }
     }
 
-    // 3. Opcional: Limpiar base de fotos temporales de esta sesión
     $stmt_clean = $pdo->prepare("DELETE FROM fotos_temporales WHERE session_token = :token");
     $stmt_clean->execute([':token' => $session_token]);
 
@@ -234,7 +218,6 @@ try {
 
     $pdo->commit();
 
-    // 4. Redirigir a la generación de PDF
     header("Location: generar_pdf.php?id=" . $ingreso_id);
     exit;
 

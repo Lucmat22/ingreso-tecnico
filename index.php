@@ -1,22 +1,18 @@
 <?php
 require_once 'auth.php';
 
-// Si el usuario intentó cerrar sesión
 if (isset($_GET['logout'])) {
     logout();
     header("Location: login.php");
     exit;
 }
 
-// Requerir que esté logueado
 require_login();
 
-// Acciones de Administrador: Eliminar
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'eliminar_ingreso') {
     if (isset($_SESSION['rol']) && $_SESSION['rol'] === 'admin') {
         $id_eliminar = (int) $_POST['ingreso_id'];
         try {
-            // Eliminar registro principal (la BD se encarga de cascada si aplica, o borrado directo)
             $stmt = $pdo->prepare("DELETE FROM ingresos WHERE id = ?");
             $stmt->execute([$id_eliminar]);
             $mensaje_exito = "Ingreso eliminado correctamente.";
@@ -28,11 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// Obtener lista de ingresos
 $stmt = $pdo->query("SELECT id, numero_ingreso, cliente_nombre, equipo_tipo, equipo_marca, creado_en FROM ingresos ORDER BY id DESC");
 $ingresos = $stmt->fetchAll();
 
-// Total
 $total_ingresos = count($ingresos);
 ?>
 <!DOCTYPE html>
@@ -53,7 +47,7 @@ $total_ingresos = count($ingresos);
 
 <body class="text-gray-800">
 
-    <!-- Navbar -->
+
     <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
@@ -114,7 +108,7 @@ $total_ingresos = count($ingresos);
             </div>
         </div>
 
-        <!-- Tabla -->
+
         <div class="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
             <ul role="list" class="divide-y divide-gray-200">
                 <?php if (empty($ingresos)): ?>
@@ -177,7 +171,7 @@ $total_ingresos = count($ingresos);
                             </a>
 
                             <?php if (isset($_SESSION['rol']) && $_SESSION['rol'] === 'admin'): ?>
-                                <!-- Botones admin flotantes a la derecha -->
+
                                 <div
                                     class="absolute right-4 top-1/2 -translate-y-1/2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                                     <a href="editar_ingreso.php?id=<?= $ingreso['id'] ?>"

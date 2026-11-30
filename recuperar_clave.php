@@ -1,7 +1,6 @@
 <?php
 require_once 'config.php';
 
-// Cargar librerías de PHPMailer
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
 use PHPMailer\PHPMailer\Exception;
@@ -21,34 +20,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $tipo_mensaje = "error";
     } else {
         try {
-            // Buscar al usuario por username o email
             $stmt = $pdo->prepare("SELECT id, username, email, nombre_completo FROM usuarios WHERE username = ? OR email = ? LIMIT 1");
             $stmt->execute([$identificador, $identificador]);
             $usuario = $stmt->fetch();
 
             if ($usuario && !empty($usuario['email'])) {
-                // Generar nueva contraseña aleatoria
-                $nueva_clave = substr(md5(uniqid(rand(), true)), 0, 8); // 8 caracteres al azar
+                $nueva_clave = substr(md5(uniqid(rand(), true)), 0, 8);
                 $hash = password_hash($nueva_clave, PASSWORD_DEFAULT);
 
-                // Actualizar DB
                 $stmt_update = $pdo->prepare("UPDATE usuarios SET password_hash = ? WHERE id = ?");
                 $stmt_update->execute([$hash, $usuario['id']]);
 
-                // Enviar correo
                 $mail = new PHPMailer(true);
 
                 try {
                     $mail->isSMTP();
                     $mail->Host = getenv('SMTP_HOST') ?: '';
                     $mail->SMTPAuth = true;
-                    $mail->Username = getenv('SMTP_USER') ?: ''; // Usamos la cuenta general que ya probamos que funciona
-                    $mail->Password = getenv('SMTP_PASS') ?: ''; // Contraseña confirmada
+                    $mail->Username = getenv('SMTP_USER') ?: '';
+                    $mail->Password = getenv('SMTP_PASS') ?: '';
                     $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
                     $mail->Port = 587;
                     $mail->CharSet = 'UTF-8';
 
-                    // Opcional: ignorar problemas de certificado si el hosting tiene problemas locales
                     $mail->SMTPOptions = array(
                         'ssl' => array(
                             'verify_peer' => false,
@@ -57,7 +51,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         )
                     );
 
-                    // Remitente y Destinatario
                     $mail->setFrom(getenv('SMTP_FROM') ?: '', 'Sistema Lucmatek');
                     $mail->addAddress($usuario['email'], $usuario['nombre_completo']);
 
@@ -88,7 +81,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $mensaje = "Tu usuario no tiene un correo electrónico registrado. Contacta un Administrador.";
                 $tipo_mensaje = "error";
             } else {
-                // Mensaje genérico por seguridad
                 $mensaje = "Si el usuario o correo existe en nuestro sistema, se le enviará un enlace de recuperación.";
                 $tipo_mensaje = "success";
             }

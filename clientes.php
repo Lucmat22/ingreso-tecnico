@@ -2,23 +2,20 @@
 require_once 'auth.php';
 require_login();
 
-// Solo los admins pueden ver el CRM global (Opcional: puedes dejar que los técnicos también lo vean si quieres)
 if (!isset($_SESSION['rol']) || $_SESSION['rol'] !== 'admin') {
     die("<div style='text-align:center; padding: 50px; font-family:sans-serif;'><h1>Acceso Denegado</h1><p>Solo los administradores pueden acceder al CRM de clientes.</p><a href='index.php'>Volver</a></div>");
 }
 
-// Obtener lista de clientes
 $search = $_GET['search'] ?? '';
 
 if (!empty($search)) {
     $stmt = $pdo->prepare("SELECT * FROM clientes WHERE cedula_ruc LIKE :s OR nombres LIKE :s OR correo LIKE :s ORDER BY actualizado_en DESC");
     $stmt->execute([':s' => "%$search%"]);
 } else {
-    $stmt = $pdo->query("SELECT * FROM clientes ORDER BY actualizado_en DESC LIMIT 100"); // Límite por rendimiento inicial
+    $stmt = $pdo->query("SELECT * FROM clientes ORDER BY actualizado_en DESC LIMIT 100");
 }
 $clientes = $stmt->fetchAll();
 
-// Total de clientes
 $total_clientes = $pdo->query("SELECT COUNT(*) FROM clientes")->fetchColumn();
 ?>
 <!DOCTYPE html>
@@ -39,7 +36,7 @@ $total_clientes = $pdo->query("SELECT COUNT(*) FROM clientes")->fetchColumn();
 
 <body class="text-gray-800 pb-12">
 
-    <!-- Navbar -->
+
     <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
@@ -99,7 +96,7 @@ $total_clientes = $pdo->query("SELECT COUNT(*) FROM clientes")->fetchColumn();
             </div>
         </div>
 
-        <!-- Tabla -->
+
         <div class="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
             <?php if (empty($clientes)): ?>
                 <div class="p-10 text-center text-gray-500">

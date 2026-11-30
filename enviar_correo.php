@@ -1,7 +1,6 @@
 <?php
 require_once 'auth.php';
 
-// Importar clases de PHPMailer
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
@@ -27,22 +26,19 @@ if (!$ingreso || empty($ingreso['cliente_correo'])) {
 $para = $ingreso['cliente_correo'];
 $ruta_pdf = $ingreso['ruta_pdf'];
 
-// Instancia de PHPMailer
 $mail = new PHPMailer(true);
 $enviado = false;
 $error_msj = '';
 
 try {
-    // Configuración del servidor SMTP (Cambiado por los datos proporcionados por el usuario)
-    $mail->isSMTP();                                            // Usar SMTP
-    $mail->Host = getenv('SMTP_HOST') ?: '';                    // Servidor SMTP
-    $mail->SMTPAuth = true;                                   // Habilitar autenticación SMTP
-    $mail->Username = getenv('SMTP_USER') ?: '';               // Usuario SMTP
-    $mail->Password = getenv('SMTP_PASS') ?: '';                       // Contraseña SMTP
-    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;         // STARTTLS (Puerto 587)
-    $mail->Port = 587;                                    // Puerto TCP
+    $mail->isSMTP();
+    $mail->Host = getenv('SMTP_HOST') ?: '';
+    $mail->SMTPAuth = true;
+    $mail->Username = getenv('SMTP_USER') ?: '';
+    $mail->Password = getenv('SMTP_PASS') ?: '';
+    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+    $mail->Port = 587;
 
-    // Opcional: ignorar problemas de certificado si tu hosting tiene problemas locales
     $mail->SMTPOptions = array(
         'ssl' => array(
             'verify_peer' => false,
@@ -51,23 +47,19 @@ try {
         )
     );
 
-    // Destinatarios
     $mail->setFrom(getenv('SMTP_FROM') ?: '', 'Lucmatek - Servicio Técnico');
-    $mail->addAddress($para, $ingreso['cliente_nombre']);       // Añadir el cliente
+    $mail->addAddress($para, $ingreso['cliente_nombre']);
     $mail->addReplyTo(getenv('SMTP_FROM') ?: '', 'Soporte Lucmatek');
 
-    // Adjuntos
     if (file_exists($ruta_pdf)) {
-        $mail->addAttachment($ruta_pdf, basename($ruta_pdf));   // Nombre final del PDF
+        $mail->addAttachment($ruta_pdf, basename($ruta_pdf));
     } else {
         throw new Exception("El archivo PDF no se encontró en el servidor.");
     }
 
-    // Contenido del correo (HTML)
-    $mail->isHTML(true);                                        // Formato HTML
+    $mail->isHTML(true);
     $mail->Subject = 'Documento de Ingreso a Servicio Tecnico - ' . $ingreso['numero_ingreso'];
 
-    // Cuerpo del correo mejorado
     $mail->Body = "
     <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;'>
         <div style='background-color: #2563eb; color: white; padding: 20px; text-align: center;'>

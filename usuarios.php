@@ -2,7 +2,6 @@
 require_once 'auth.php';
 require_login();
 
-// Proteger vista: solo administradores
 if (!isset($_SESSION['rol']) || $_SESSION['rol'] !== 'admin') {
     die("<div style='text-align:center; padding: 50px; font-family:sans-serif;'><h1>Acceso Denegado</h1><p>No tienes permisos para ver esta página, solo los administradores pueden gestionar usuarios.</p><a href='index.php'>Volver al inicio</a></div>");
 }
@@ -10,7 +9,6 @@ if (!isset($_SESSION['rol']) || $_SESSION['rol'] !== 'admin') {
 $mensaje = '';
 $tipo_mensaje = '';
 
-// Procesar formularios
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['action'])) {
         try {
@@ -59,7 +57,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new Exception("Los campos Usuario y Nombre son obligatorios.");
                 }
 
-                // Prevenir que el admin pierda su rol por accidente si se edita a sí mismo
                 if ($id_usuario === $_SESSION['user_id'] && $rol !== 'admin') {
                     throw new Exception("No puedes quitarte el rol de administrador a ti mismo.");
                 }
@@ -84,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $tipo_mensaje = "success";
             }
         } catch (PDOException $e) {
-            if ($e->getCode() == 23000) { // Duplicado // constraints (like username / email unique or foreign keys)
+            if ($e->getCode() == 23000) {
                 $mensaje = "Error: El nombre de usuario o correo ya existe, o el usuario tiene ingresos registrados a su nombre.";
             } else {
                 $mensaje = "Error de Base de Datos: " . $e->getMessage();
@@ -97,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (isset($_POST['action_firma'])) {
         try {
             if ($_POST['action_firma'] === 'subir_firma') {
-                $id_usuario = $_SESSION['user_id']; // Forzamos que se guarde en el Admin que está subiendo esto
+                $id_usuario = $_SESSION['user_id'];
 
                 if (!isset($_FILES['firma_archivo']) || $_FILES['firma_archivo']['error'] !== UPLOAD_ERR_OK) {
                     throw new Exception("Por favor, seleccione una imagen válida para la firma visual.");
@@ -174,14 +171,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Obtener todos los usuarios (Con auto-parche si falta columnas de firmas)
 try {
     $stmt = $pdo->query("SELECT id, username, email, nombre_completo, rol, creado_en, firma_path, p12_path, p12_password FROM usuarios ORDER BY id ASC");
     $usuarios = $stmt->fetchAll();
 } catch (PDOException $e) {
     if ($e->getCode() == '42S22' || strpos($e->getMessage(), 'firma_path') !== false || strpos($e->getMessage(), 'p12_path') !== false) {
 
-        // Auto-patch seguro por columna
         $columnas_requeridas = [
             'firma_path' => 'VARCHAR(255) DEFAULT NULL',
             'p12_path' => 'VARCHAR(255) DEFAULT NULL',
@@ -196,7 +191,6 @@ try {
             }
         }
 
-        // Reintentamos la consulta
         $stmt = $pdo->query("SELECT id, username, email, nombre_completo, rol, creado_en, firma_path, p12_path, p12_password FROM usuarios ORDER BY id ASC");
         $usuarios = $stmt->fetchAll();
 
@@ -205,7 +199,6 @@ try {
     }
 }
 
-// Búsqueda de la firma del Admin actual logueado
 $stmt_admin = $pdo->prepare("SELECT firma_path, p12_path FROM usuarios WHERE id = ?");
 $stmt_admin->execute([$_SESSION['user_id']]);
 $datos_mi_firma = $stmt_admin->fetch();
@@ -228,7 +221,7 @@ $datos_mi_firma = $stmt_admin->fetch();
 
 <body class="text-gray-800 pb-12">
 
-    <!-- Navbar -->
+
     <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
@@ -278,7 +271,7 @@ $datos_mi_firma = $stmt_admin->fetch();
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-            <!-- Columna Izquierda: Listado -->
+
             <div class="lg:col-span-2 space-y-6">
                 <div class="bg-white shadow overflow-hidden sm:rounded-lg border border-gray-200">
                     <div
@@ -302,7 +295,7 @@ $datos_mi_firma = $stmt_admin->fetch();
                                             <?= htmlspecialchars($u['username']) ?>
                                         </span></p>
                                 </div>
-                                <!-- Botones de Acción -->
+
                                 <div class="flex space-x-2">
                                     <button
                                         onclick="abrirEditarUsuario(<?= $u['id'] ?>, '<?= htmlspecialchars($u['username'], ENT_QUOTES) ?>', '<?= htmlspecialchars($u['nombre_completo'], ENT_QUOTES) ?>', '<?= htmlspecialchars($u['email'] ?? '', ENT_QUOTES) ?>', '<?= $u['rol'] ?>')"
@@ -334,7 +327,7 @@ $datos_mi_firma = $stmt_admin->fetch();
                     </ul>
                 </div>
 
-                <!-- Formulario Oculto Cambiar Clave -->
+
                 <div id="form_cambio_clave"
                     class="hidden bg-yellow-50 shadow sm:rounded-lg border border-yellow-200 p-6">
                     <h3 class="text-lg font-medium text-yellow-800 mb-4"><i class="fas fa-lock mr-2"></i> Cambiar
@@ -365,7 +358,7 @@ $datos_mi_firma = $stmt_admin->fetch();
                     </form>
                 </div>
 
-                <!-- Formulario Oculto Editar Usuario -->
+
                 <div id="form_editar_usuario" class="hidden bg-blue-50 shadow sm:rounded-lg border border-blue-200 p-6">
                     <h3 class="text-lg font-medium text-blue-800 mb-4"><i class="fas fa-user-edit mr-2"></i> Editar
                         Usuario</h3>
@@ -419,9 +412,9 @@ $datos_mi_firma = $stmt_admin->fetch();
 
         </div>
 
-        <!-- Columna Derecha: Formularios e Info -->
+
         <div class="space-y-6">
-            <!-- Crear Usuario -->
+
             <div class="bg-white shadow sm:rounded-lg border border-gray-200">
                 <div class="px-4 py-5 sm:px-6 border-b border-gray-200 bg-gray-50">
                     <h3 class="text-lg leading-6 font-medium text-gray-900"><i
@@ -485,7 +478,7 @@ $datos_mi_firma = $stmt_admin->fetch();
                 </div>
             </div>
 
-            <!-- Configuración de Correo -->
+
             <div class="bg-blue-50 sm:rounded-lg border border-blue-200 p-6 shadow">
                 <h3 class="text-lg font-medium text-blue-900 mb-2"><i class="fas fa-envelope-open-text mr-2"></i>
                     Configuración de Correo</h3>
@@ -500,14 +493,14 @@ $datos_mi_firma = $stmt_admin->fetch();
                     "enviar_correo.php".</p>
             </div>
 
-            <!-- Configuración de Firma Global (Imagen + P12) -->
+
             <div class="bg-green-50 sm:rounded-lg border border-green-200 p-6 shadow">
                 <h3 class="text-lg font-medium text-green-900 mb-2"><i class="fas fa-certificate mr-2"></i> Sello y
                     Firma Digital (Global)</h3>
                 <p class="text-sm text-green-800 mb-4">Esta firma electrónica e imagen se estampará en TODOS los
                     ingresos generados por los técnicos, validando legalmente a nombre de la empresa.</p>
 
-                <!-- Imagen de Firma -->
+
                 <div class="mb-6 p-4 bg-white rounded border border-green-100">
                     <h4 class="font-bold text-sm text-gray-700 mb-2"><i class="fas fa-pen-nib text-green-600"></i> Firma
                         Visual (Imagen)</h4>
@@ -527,7 +520,7 @@ $datos_mi_firma = $stmt_admin->fetch();
                     </form>
                 </div>
 
-                <!-- Archivo P12 -->
+
                 <div class="p-4 bg-white rounded border border-green-100">
                     <h4 class="font-bold text-sm text-gray-700 mb-2"><i class="fas fa-lock text-green-600"></i>
                         Certificado PKCS #12 Criptográfico</h4>

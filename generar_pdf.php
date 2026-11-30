@@ -1,5 +1,4 @@
 <?php
-// Forzar 200 OK para que Chrome muestre nuestro HTML en caso de error fatal
 register_shutdown_function(function () {
     $error = error_get_last();
     if ($error && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR])) {
@@ -13,15 +12,13 @@ register_shutdown_function(function () {
     }
 });
 
-// Forzar a los navegadores y a Adobe a NUNCA cachear este PDF resultante
-header("Cache-Control: no-cache, no-store, must-revalidate"); // HTTP 1.1.
-header("Pragma: no-cache"); // HTTP 1.0.
-header("Expires: 0"); // Proxies.
+header("Cache-Control: no-cache, no-store, must-revalidate");
+header("Pragma: no-cache");
+header("Expires: 0");
 
 try {
     require_once 'auth.php';
 
-    // Verificar si existe la librería TCPDF en lugar de FPDF
     if (!file_exists(__DIR__ . '/tcpdf/tcpdf.php')) {
         die("<div style='font-family:sans-serif; background:#fee2e2; border:1px solid #ef4444; padding:20px; color:#991b1b; margin:20px; border-radius:8px;'><h2>Error: Librería TCPDF No Encontrada</h2>Falta la carpeta <strong>tcpdf</strong> en el servidor para generar firmas electrónicas reales.</div>");
     }
@@ -35,7 +32,6 @@ try {
         throw new Exception("ID de ingreso no especificado.");
     }
 
-    // Obtener datos del ingreso
     $stmt = $pdo->prepare("SELECT i.*, u.nombre_completo AS tecnico FROM ingresos i JOIN usuarios u ON i.usuario_id = u.id WHERE i.id = :id");
     $stmt->execute([':id' => $id]);
     $ingreso = $stmt->fetch();
@@ -44,7 +40,6 @@ try {
         throw new Exception("Ingreso no encontrado.");
     }
 
-    // Obtener configuración global de firma (Del Admin)
     $stmt_admin = $pdo->query("SELECT firma_path as firma_admin, p12_path, p12_password FROM usuarios WHERE rol = 'admin' LIMIT 1");
     $admin_data = $stmt_admin->fetch();
 
@@ -57,7 +52,7 @@ try {
                 $this->Image($logo_path, 10, 8, 33);
             }
             $this->SetFont('helvetica', 'B', 15);
-            $this->Cell(80); // Movernos a la derecha
+            $this->Cell(80);
             $this->Cell(30, 20, 'DOCUMENTO DE INGRESO TÉCNICO', 0, 0, 'C');
             $this->Ln(20);
         }
@@ -70,10 +65,8 @@ try {
         }
     }
 
-    // Instanciar TCPDF
     $pdf = new PDF(PDF_PAGE_ORIENTATION, PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false);
 
-    // Configuración del documento
     $pdf->SetCreator('Lucmatek System');
     $pdf->SetAuthor('Lucmatek');
     $pdf->SetTitle('Ingreso Técnico - ' . $ingreso['numero_ingreso']);
@@ -82,14 +75,12 @@ try {
     $pdf->SetFooterMargin(10);
     $pdf->SetAutoPageBreak(TRUE, 15);
 
-    // [INTEGRACIÓN DE FIRMA ELECTRÓNICA P12]
-    $archivos_temporales = []; // Para limpiar después de generar el PDF
+    $archivos_temporales = [];
 
     if ($admin_data && !empty($admin_data['p12_path']) && file_exists(__DIR__ . '/' . $admin_data['p12_path'])) {
         $p12_content = file_get_contents(__DIR__ . '/' . $admin_data['p12_path']);
         $certs = array();
 
-        // Extraer certificados PEM del archivo p12 binario usando la contraseña
         if (openssl_pkcs12_read($p12_content, $certs, $admin_data['p12_password'])) {
             $info_firma = array(
                 'Name' => 'Lucmatek',
@@ -98,8 +89,6 @@ try {
                 'ContactInfo' => getenv('FIRMA_CONTACTO') ?: '',
             );
 
-            // TCPDF / openssl_pkcs7_sign requieren archivos físicos (o flujos file://).
-            // Crear archivos temporales seguros
             $tmp_dir = __DIR__ . '/uploads/firmas/';
             if (!is_dir($tmp_dir)) {
                 mkdir($tmp_dir, 0755, true);
@@ -114,7 +103,6 @@ try {
             $archivos_temporales[] = $tmp_key;
 
             $tmp_extra = '';
-            // Si la P12 incluye cadena de CA intermedios, unirlos en string y guardar
             if (!empty($certs['extracerts'])) {
                 $extracerts_str = is_array($certs['extracerts']) ? implode("\n", $certs['extracerts']) : $certs['extracerts'];
                 $tmp_extra = $tmp_dir . 'tcpdf_ext_' . uniqid() . '.crt';
@@ -122,8 +110,6 @@ try {
                 $archivos_temporales[] = $tmp_extra;
             }
 
-            // setSignature($signing_cert, $private_key, $private_key_password, $extracerts, $cert_type, $info)
-            // Se debe usar prefijo 'file://' absoluto con la ruta real del sistema
             $cert_path = 'file://' . realpath($tmp_cert);
             $key_path = 'file://' . realpath($tmp_key);
             $ext_path = $tmp_extra ? 'file://' . realpath($tmp_extra) : '';
@@ -134,13 +120,11 @@ try {
 
     $pdf->AddPage();
 
-    // DATOS GENERALES
     $pdf->SetFont('helvetica', 'B', 12);
     $pdf->Cell(0, 8, 'No. Ingreso: ' . $ingreso['numero_ingreso'], 0, 1, 'R');
     $pdf->Cell(0, 8, 'Fecha: ' . $ingreso['creado_en'], 0, 1, 'R');
     $pdf->Ln(5);
 
-    // DATOS DEL CLIENTE
     $pdf->SetFillColor(230, 240, 255);
     $pdf->SetFont('helvetica', 'B', 12);
     $pdf->Cell(0, 8, '  1. DATOS DEL CLIENTE', 1, 1, 'L', true);
@@ -155,7 +139,6 @@ try {
     $pdf->Cell(150, 7, $ingreso['cliente_correo'], 1, 1);
     $pdf->Ln(5);
 
-    // DATOS DEL EQUIPO
     $pdf->SetFont('helvetica', 'B', 12);
     $pdf->Cell(0, 8, '  2. DATOS DEL EQUIPO: ' . strtoupper($ingreso['equipo_tipo']), 1, 1, 'L', true);
     $pdf->SetFont('helvetica', '', 11);
@@ -166,7 +149,6 @@ try {
     $pdf->Cell(30, 7, 'Serie:', 1);
     $pdf->Cell(160, 7, $ingreso['equipo_serie'], 1, 1);
 
-    // --- Hardware Avanzado Phase 6 ---
     $pdf->SetFont('helvetica', 'B', 10);
     $pdf->Cell(30, 6, 'Procesador:', 1);
     $pdf->SetFont('helvetica', '', 10);
@@ -186,7 +168,6 @@ try {
     $pdf->Cell(30, 6, 'Almacen.', 1);
     $pdf->SetFont('helvetica', '', 9);
 
-    // Almacenamiento Dinámico (Fase 7)
     $texto_disco = '';
     $discos = !empty($ingreso['hw_almacenamiento_json']) ? json_decode($ingreso['hw_almacenamiento_json'], true) : [];
     if (!empty($discos)) {
@@ -196,7 +177,6 @@ try {
         }
         $texto_disco = implode(' + ', $disco_str_arr);
     } else {
-        // Fallback Phase 6
         $texto_disco = $ingreso['hw_disco_capacidad'] . ($ingreso['hw_disco_cantidad'] ? ' (x' . $ingreso['hw_disco_cantidad'] . ')' : '');
     }
 
@@ -206,21 +186,19 @@ try {
     $pdf->Cell(30, 6, 'Pantalla:', 1);
     $pdf->SetFont('helvetica', '', 10);
     $pdf->Cell(160, 6, $ingreso['hw_pantalla'] ? $ingreso['hw_pantalla'] . ' Pulgadas' : 'N/D', 1, 1);
-    // ------------------------------------
 
     $pdf->SetFont('helvetica', 'B', 10);
     $pdf->Cell(30, 7, 'Físico:', 1);
     $pdf->SetFont('helvetica', '', 10);
     $pdf->MultiCell(160, 7, $ingreso['estado_fisico'], 1);
 
-    // CHECKLIST DINÁMICO
     $pdf->SetFont('helvetica', 'B', 11);
     $pdf->Cell(0, 7, 'Checklist de Recepción:', 'LR', 1, 'L');
     $pdf->SetFont('helvetica', '', 10);
 
     function printCheck($pdf, $label, $value)
     {
-        $pdf->Cell(5, 5, '', 0, 0); // margen interno
+        $pdf->Cell(5, 5, '', 0, 0);
         $pdf->Cell(5, 5, $value ? 'X' : ' ', 1, 0, 'C');
         $pdf->Cell(35, 5, ' ' . $label, 0, 0);
     }
@@ -254,27 +232,23 @@ try {
         }
     }
 
-    // Periféricos Fase 6
     $pdf->Cell(10, 5, '', 'L', 0);
     printCheck($pdf, 'Cámara Web Ok', $ingreso['chk_webcam']);
     printCheck($pdf, 'Puertos USB Ok', $ingreso['chk_puertos_usb']);
     $pdf->Cell(0, 5, '', 'R', 1);
 
-    $pdf->Cell(0, 2, '', 'LBR', 1); // Cierre tabla inferior
+    $pdf->Cell(0, 2, '', 'LBR', 1);
 
     $pdf->Ln(5);
 
-    // TRABAJO A REALIZAR Y DETALLES FASE 7
     $pdf->SetFont('helvetica', 'B', 12);
     $pdf->Cell(0, 8, '  3. DIAGNÓSTICO / TRABAJO A REALIZAR', 1, 1, 'L', true);
 
-    // Contraseña y Detalles
     $pdf->SetFont('helvetica', '', 10);
     $str_password = !empty($ingreso['password_equipo']) ? 'Contraseña SO / PIN: ' . $ingreso['password_equipo'] : 'Contraseña SO / PIN: Ninguno / No Aplica';
     $pdf->MultiCell(0, 6, $str_password, 'LR', 'L');
     $pdf->MultiCell(0, 6, 'Diagnóstico / Detalles: ' . $ingreso['detalles_realizar'], 'LR', 'L');
 
-    // Repuestos Fase 7
     $reps = !empty($ingreso['piezas_reemplazo_json']) ? json_decode($ingreso['piezas_reemplazo_json'], true) : [];
     if (!empty($reps)) {
         $pdf->SetFont('helvetica', 'B', 10);
@@ -282,12 +256,11 @@ try {
         $pdf->SetFont('helvetica', '', 9);
         foreach ($reps as $rep) {
             $ant = $rep['antigua'] ? $rep['antigua'] . ' -> ' : '';
-            $pdf->Cell(5, 5, '', 'L', 0); // pad
+            $pdf->Cell(5, 5, '', 'L', 0);
             $pdf->Cell(185, 5, "- Reemplazo: " . $ant . $rep['nueva'] . " (S/N: " . ($rep['serie'] ?: 'N/A') . ")", 'R', 1, 'L');
         }
     }
 
-    // Consentimiento Legal
     if (!empty($ingreso['cliente_acepta_apertura'])) {
         $pdf->SetFont('helvetica', 'I', 9);
         $pdf->MultiCell(0, 6, '* El cliente ha dado su consentimiento para la apertura técnica de este dispositivo.', 'LRB', 'L');
@@ -297,41 +270,32 @@ try {
 
     $pdf->Ln(10);
 
-    // FIRMAS
     $pdf->Cell(95, 10, '_______________________________', 0, 0, 'C');
     $pdf->Cell(95, 10, '_______________________________', 0, 1, 'C');
 
-    // Firma visual (Imagen) Global del Admin
     if ($admin_data && !empty($admin_data['firma_admin']) && file_exists(__DIR__ . '/' . $admin_data['firma_admin'])) {
         $x_firma = $pdf->GetX() + 95 + 22;
         $y_firma = $pdf->GetY() - 17;
 
-        // Simplemente dibujar la imagen sobre la línea como estampa visual.
-        // La firma electrónica invisible ya protegerá el documento.
         $pdf->Image(__DIR__ . '/' . $admin_data['firma_admin'], $x_firma, $y_firma, 40);
 
-        // Vincular el rectángulo geométrico de la firma gráfica con la envoltura digital
         $pdf->setSignatureAppearance($x_firma, $y_firma, 40, 15);
     }
 
     $pdf->Cell(95, 5, 'Firma Cliente: ' . $ingreso['cliente_nombre'], 0, 0, 'C');
     $pdf->Cell(95, 5, 'Técnico Autorizado: ' . $ingreso['tecnico'], 0, 1, 'C');
 
-    // GUARDAR PDF
     $dir_pdf = './uploads/ingresos/' . $ingreso['numero_ingreso'];
     if (!is_dir($dir_pdf)) {
         mkdir($dir_pdf, 0755, true);
     }
     $ruta_pdf = $dir_pdf . '/' . $ingreso['numero_ingreso'] . '.pdf';
 
-    // Al usar firma criptográfica, F se encarga de guardar el PDF sellado
     $pdf->Output(__DIR__ . '/' . ltrim($ruta_pdf, './'), 'F');
 
-    // Actualizar BD
     $stmt_pdf = $pdo->prepare("UPDATE ingresos SET ruta_pdf = :ruta WHERE id = :id");
     $stmt_pdf->execute([':ruta' => $ruta_pdf, ':id' => $id]);
 
-    // Limpiar archivos temporales de firma
     foreach ($archivos_temporales as $tmp_file) {
         if (file_exists($tmp_file)) {
             unlink($tmp_file);
@@ -339,7 +303,7 @@ try {
     }
 
 } catch (Throwable $e) {
-    http_response_code(200); // Forzar 200 para Google Chrome
+    http_response_code(200);
     echo str_repeat("<!-- PAD -->\n", 60);
     echo "<div style='font-family:sans-serif; background:#fee2e2; border:1px solid #ef4444; padding:20px; color:#991b1b; margin:20px; border-radius:8px;'>";
     echo "<h2>Error Capturado por Try-Catch</h2>";

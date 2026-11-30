@@ -1,7 +1,6 @@
 <?php
 require_once 'auth.php';
 
-// Si ya está logueado, redirigir al index
 redirect_if_logged_in();
 
 $error_msg = '';
@@ -11,14 +10,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = $_POST['password'] ?? '';
     $captcha_input = trim($_POST['captcha'] ?? '');
 
-    // Validar el Captcha
     if (!isset($_SESSION['captcha_answer']) || $captcha_input != $_SESSION['captcha_answer']) {
         $error_msg = 'Error de seguridad: Resultado matemático incorrecto.';
     } elseif (empty($username) || empty($password)) {
         $error_msg = 'Por favor, ingresa tu usuario y contraseña.';
     } else {
         if (attempt_login($pdo, $username, $password)) {
-            // Limpiar captcha en éxito
             unset($_SESSION['captcha_answer']);
             header("Location: index.php");
             exit;
@@ -28,7 +25,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Generar nuevo desafío Captcha
 $num1 = rand(1, 9);
 $num2 = rand(1, 9);
 $_SESSION['captcha_answer'] = $num1 + $num2;
@@ -56,7 +52,7 @@ $captcha_question = "¿Cuánto es $num1 + $num2?";
 
     <div class="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
         <div class="bg-blue-600 p-6 text-center">
-            <!-- Espacio para el Logo de Lucmatek -->
+
             <div class="w-16 h-16 mx-auto bg-white rounded-full flex items-center justify-center shadow-inner mb-3">
                 <i class="fas fa-tools text-3xl text-blue-600"></i>
             </div>

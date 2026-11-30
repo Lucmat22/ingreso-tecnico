@@ -1,15 +1,10 @@
 <?php
-/**
- * Script para Ofuscar el Código Fuente (Anti-Robo)
- * Copia todo el proyecto actual hacia una nueva carpeta "Ingreso_tecnico_Seguro"
- * y ofusca los archivos PHP clave para proteger la propiedad intelectual.
- */
+
 set_time_limit(0);
 
 $source = __DIR__;
 $destination = dirname(__DIR__) . '/Ingreso_tecnico_Seguro';
 
-// Carpetas que NO deberíamos ofuscar ni copiar innecesariamente pesadas (o copiar tal cual)
 $exclude_obfuscation = ['tcpdf', 'fpdf', 'PHPMailer-master', 'uploads', '.git', '.gemini'];
 $exclude_copy = ['.git', '.gemini', 'instalar_tcpdf.php', 'ofuscar.php', 'Ingreso_tecnico_Seguro'];
 
@@ -35,7 +30,6 @@ function rrmdir($dir)
     }
 }
 
-// Limpiamos destino
 rrmdir($destination);
 mkdir($destination, 0755, true);
 
@@ -64,7 +58,6 @@ function custom_copy_and_obfuscate($src, $dst, $exclude_obf, $exclude_cpy)
         return;
 
     if (in_array(basename($src), $exclude_obf) && is_dir($src)) {
-        // Es una carpeta de librería (ej. tcpdf), la pasamos cruda sin ofuscar su interior
         custom_copy_raw($src, $dst, $exclude_cpy);
         return;
     }
@@ -82,12 +75,10 @@ function custom_copy_and_obfuscate($src, $dst, $exclude_obf, $exclude_cpy)
     } else if (file_exists($src)) {
         $ext = strtolower(pathinfo($src, PATHINFO_EXTENSION));
         if ($ext === 'php') {
-            // OFUSCAR PHP
             $content = file_get_contents($src);
             $clean_content = preg_replace('/^\s*<\?php\s*/i', '', $content);
             $clean_content = preg_replace('/\?>\s*$/i', '', $clean_content);
 
-            // Base64 + Gzdeflate simple
             $encoded = base64_encode(gzdeflate("?>\n" . $content));
             $obfuscated = "<?php\n/* Lucmatek Secure System */\neval(gzinflate(base64_decode('$encoded')));\n?>";
 

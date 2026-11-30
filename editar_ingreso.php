@@ -2,7 +2,6 @@
 require_once 'auth.php';
 require_login();
 
-// Solo admins pueden acceder
 if (!isset($_SESSION['rol']) || $_SESSION['rol'] !== 'admin') {
     die("<div style='text-align:center; padding: 50px; font-family:sans-serif;'><h1>Acceso Denegado</h1><p>Solo los administradores pueden editar ingresos.</p><a href='index.php'>Volver</a></div>");
 }
@@ -15,7 +14,6 @@ if (!$id) {
 
 $mensaje = '';
 
-// Procesar el formulario de actualización
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $cliente_cedula = trim($_POST['cliente_cedula']);
@@ -29,7 +27,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $equipo_serie = trim($_POST['equipo_serie']);
         $estado_fisico = trim($_POST['estado_fisico']);
 
-        // Checklist (Checkbox a booleanos 1 o 0)
         $trae_cargador = isset($_POST['trae_cargador']) ? 1 : 0;
         $bateria_ok = isset($_POST['bateria_ok']) ? 1 : 0;
         $pantalla_ok = isset($_POST['pantalla_ok']) ? 1 : 0;
@@ -44,11 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cables_adicionales = trim($_POST['cables_adicionales']);
         $detalles_realizar = trim($_POST['detalles_realizar']);
 
-        // Opciones Avanzadas (Fase 7)
         $cliente_acepta_apertura = isset($_POST['cliente_acepta_apertura']) ? 1 : 0;
         $password_equipo = trim($_POST['password_equipo'] ?? '');
 
-        // Procesar Array Dinámico de Discos (Fase 7)
         $hw_almacenamiento_json = null;
         if (isset($_POST['disco_capacidad']) && is_array($_POST['disco_capacidad'])) {
             $discos = [];
@@ -67,7 +62,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Procesar Array Dinámico de Repuestos (Fase 7)
         $piezas_reemplazo_json = null;
         if (isset($_POST['rep_nueva']) && is_array($_POST['rep_nueva'])) {
             $repuestos = [];
@@ -139,7 +133,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id
         ]);
 
-        // Redirigir a generar_pdf.php para que re-emita el documento usando los nuevos datos
         header("Location: generar_pdf.php?id=" . $id);
         exit;
 
@@ -148,7 +141,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Cargar datos actuales
 $stmt = $pdo->prepare("SELECT * FROM ingresos WHERE id = ?");
 $stmt->execute([$id]);
 $ingreso = $stmt->fetch();
@@ -169,7 +161,7 @@ if (!$ingreso) {
 </head>
 
 <body class="bg-gray-100 pb-12">
-    <!-- Navbar simplificado -->
+
     <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-16 items-center">
             <div class="text-xl font-bold text-gray-800"><i class="fas fa-edit text-blue-600 mr-2"></i> Editando:
@@ -189,7 +181,7 @@ if (!$ingreso) {
         <form action="editar_ingreso.php" method="POST" class="space-y-8">
             <input type="hidden" name="id" value="<?= $id ?>">
 
-            <!-- 1. Datos del Cliente -->
+
             <div class="bg-white shadow sm:rounded-lg border border-gray-200">
                 <div class="px-4 py-3 border-b border-gray-200 bg-gray-50 flex items-center">
                     <span
@@ -227,7 +219,7 @@ if (!$ingreso) {
                 </div>
             </div>
 
-            <!-- 2. Datos del Equipo -->
+
             <div class="bg-white shadow sm:rounded-lg border border-gray-200">
                 <div class="px-4 py-3 border-b border-gray-200 bg-gray-50 flex items-center">
                     <span
@@ -271,14 +263,14 @@ if (!$ingreso) {
                         </div>
                     </div>
 
-                    <!-- Detalles de Hardware Avanzados (Fase 6) -->
+
                     <div class="mt-4 pb-6 border-b border-gray-200">
                         <h4 class="text-md font-bold text-gray-800 mb-3"><i
                                 class="fas fa-microchip mr-2 text-blue-600"></i>Especificaciones Internas de Hardware
                         </h4>
                         <div
                             class="grid grid-cols-1 gap-y-4 gap-x-4 sm:grid-cols-12 bg-gray-50 border border-gray-200 p-4 rounded-lg shadow-sm">
-                            <!-- RAM -->
+
                             <div class="sm:col-span-4">
                                 <label class="block text-xs font-bold text-gray-600 uppercase">Memoria RAM</label>
                                 <div class="flex mt-1 space-x-2">
@@ -304,13 +296,12 @@ if (!$ingreso) {
                                 </div>
                             </div>
 
-                            <!-- ALMACENAMIENTO DINÁMICO (Fase 7) -->
+
                             <?php
                             $discosData = [];
                             if (!empty($ingreso['hw_almacenamiento_json'])) {
                                 $discosData = json_decode($ingreso['hw_almacenamiento_json'], true) ?: [];
                             }
-                            // Si no hay json, intenta parsear lo antiguo (Fase 6) por retrocompatibilidad
                             if (empty($discosData) && !empty($ingreso['hw_disco_capacidad'])) {
                                 $disco_full = $ingreso['hw_disco_capacidad'];
                                 $parts = explode(' ', $disco_full);
@@ -331,7 +322,7 @@ if (!$ingreso) {
                                 </div>
                                 <div id="contenedor-discos" class="space-y-2">
                                     <?php if (empty($discosData)): ?>
-                                        <!-- Plantilla Disco 1 -->
+
                                         <div
                                             class="disco-row flex items-center space-x-2 bg-white p-2 rounded border border-gray-200 shadow-sm relative pr-8">
                                             <input type="number" name="disco_capacidad[]" placeholder="Capac."
@@ -357,7 +348,6 @@ if (!$ingreso) {
                                         </div>
                                     <?php else: ?>
                                         <?php foreach ($discosData as $d):
-                                            // Parse capacity and unit string back to separation
                                             $parts = explode(' ', $d['capacidad']);
                                             $cap = $parts[0] ?? '';
                                             $unidad = $parts[1] ?? 'GB';
@@ -393,7 +383,7 @@ if (!$ingreso) {
                                 </div>
                             </div>
 
-                            <!-- PANTALLA -->
+
                             <div class="sm:col-span-3">
                                 <label class="block text-xs font-bold text-gray-600 uppercase">Pantalla</label>
                                 <div class="flex mt-1 space-x-2">
@@ -404,7 +394,7 @@ if (!$ingreso) {
                                 </div>
                             </div>
 
-                            <!-- CPU y GPU -->
+
                             <div class="sm:col-span-6 mt-2">
                                 <label class="block text-xs font-bold text-gray-600 uppercase">Procesador (CPU)</label>
                                 <input type="text" name="hw_procesador"
@@ -421,7 +411,7 @@ if (!$ingreso) {
                         </div>
                     </div>
 
-                    <!-- ACCESO AL SISTEMA OPERATIVO Y ESTADO FÍSICO -->
+
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                         <div>
                             <label for="password_equipo" class="block text-sm font-medium text-gray-700">Contraseña /
@@ -444,7 +434,7 @@ if (!$ingreso) {
                         </div>
                     </div>
 
-                    <!-- CHECKLISTS -->
+
                     <div class="bg-blue-50 p-4 rounded-md border border-blue-100">
                         <h4 class="font-medium text-blue-900 mb-3 text-sm uppercase tracking-wider">Checklist de
                             Recepción (Seleccionar lo que incluye)</h4>
@@ -459,7 +449,7 @@ if (!$ingreso) {
                             </label>
                         </div>
 
-                        <!-- Opciones LAPTOP -->
+
                         <div id="checklist_laptop"
                             class="grid grid-cols-2 sm:grid-cols-4 gap-4 <?= $ingreso['equipo_tipo'] !== 'Laptop' ? 'hidden' : '' ?>">
                             <label class="inline-flex items-center text-sm text-gray-700">
@@ -488,7 +478,7 @@ if (!$ingreso) {
                             </label>
                         </div>
 
-                        <!-- Opciones PC ESCRITORIO / OTROS -->
+
                         <div id="checklist_pc"
                             class="grid grid-cols-2 sm:grid-cols-4 gap-4 <?= $ingreso['equipo_tipo'] === 'Laptop' ? 'hidden' : '' ?>">
                             <label class="inline-flex items-center text-sm text-gray-700">
@@ -525,7 +515,7 @@ if (!$ingreso) {
                                 class="mt-1 block w-full rounded-md border-gray-300 py-2 px-3 border shadow-sm sm:text-sm">
                         </div>
 
-                        <!-- CHECKLIST UNIVERSAL DE PERIFÉRICOS (Fase 6) -->
+
                         <div
                             class="mt-5 bg-white border border-gray-200 p-4 rounded-lg flex flex-wrap gap-x-8 gap-y-3 shadow-sm">
                             <label class="inline-flex items-center font-bold w-full mb-1 text-gray-800"><i
@@ -546,7 +536,7 @@ if (!$ingreso) {
                 </div>
             </div>
 
-            <!-- FASE 7: DIAGNÓSTICO, REPUESTOS, CONSENTIMIENTO -->
+
             <div class="bg-white shadow sm:rounded-lg border border-gray-200">
                 <div class="px-4 py-3 border-b border-gray-200 bg-gray-50 flex items-center">
                     <span
@@ -560,7 +550,7 @@ if (!$ingreso) {
                         class="block w-full rounded-md border-gray-300 py-2 px-3 border shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                         required><?= htmlspecialchars($ingreso['detalles_realizar']) ?></textarea>
 
-                    <!-- Repuestos Dinámicos -->
+
                     <?php
                     $repsData = [];
                     if (!empty($ingreso['piezas_reemplazo_json'])) {
@@ -584,7 +574,7 @@ if (!$ingreso) {
                             </div>
                             <div id="contenedor-repuestos" class="space-y-2">
                                 <?php if (empty($repsData)): ?>
-                                    <!-- Plantilla Repuesto 1 -->
+
                                     <div class="repuesto-row flex space-x-2 relative pr-8">
                                         <input type="text" name="rep_antigua[]" placeholder="Ej. Batería inflada"
                                             class="w-1/3 shadow-sm sm:text-sm border-gray-300 rounded-md py-1.5 px-2 border">
@@ -622,7 +612,7 @@ if (!$ingreso) {
                         </div>
                     </div>
 
-                    <!-- Consentimiento Fase 7 -->
+
                     <div class="mt-6 bg-red-50 border border-red-200 rounded-lg p-4">
                         <label class="inline-flex items-center text-red-800 font-bold cursor-pointer">
                             <input type="checkbox" name="cliente_acepta_apertura" value="1"
@@ -661,7 +651,6 @@ if (!$ingreso) {
             }
         }
 
-        // --- SCRIPTS DINAMICOS FASE 7 (Almacenamiento y Repuestos) ---
         function agregarDisco() {
             const container = document.getElementById('contenedor-discos');
             const clone = container.firstElementChild.cloneNode(true);

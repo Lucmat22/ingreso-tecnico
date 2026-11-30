@@ -7,7 +7,6 @@ if (empty($session_token)) {
     die("Error: No se proporcionó código de sesión.");
 }
 
-// Validar que la sesión exista
 $stmt = $pdo->prepare("SELECT id FROM sesiones_qr WHERE session_token = :token AND estado = 'activa'");
 $stmt->execute([':token' => $session_token]);
 if (!$stmt->fetch()) {
@@ -19,7 +18,7 @@ if (!$stmt->fetch()) {
 
 <head>
     <meta charset="UTF-8">
-    <!-- Optimizado para móviles -->
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Subir Fotos - Lucmatek</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -72,7 +71,7 @@ if (!$stmt->fetch()) {
                     computadora.
                 </p>
 
-                <!-- Input File oculto, forzamos abrir la cámara si es posible -->
+
                 <input type="file" id="camera_input" accept="image/*" capture="environment" style="display: none;">
                 <input type="file" id="gallery_input" accept="image/*" style="display: none;">
 
@@ -95,11 +94,11 @@ if (!$stmt->fetch()) {
                 </div>
             </div>
 
-            <!-- Últimas subidas locales -->
+
             <div class="w-full max-w-sm mt-6">
                 <h3 class="text-sm font-semibold text-gray-500 mb-3 ml-2 uppercase tracking-wider">Últimas subidas</h3>
                 <div id="local_gallery" class="grid grid-cols-3 gap-2">
-                    <!-- Miniaturas locales -->
+
                 </div>
             </div>
 
@@ -120,7 +119,6 @@ if (!$stmt->fetch()) {
             const statusDiv = document.getElementById('uploading_status');
             statusDiv.classList.remove('hidden');
 
-            // Generar miniatura local inmediata para feedback rápido
             const localUrl = URL.createObjectURL(file);
 
             fetch(`api_fotos.php?action=upload&session=${sessionToken}`, {
@@ -140,7 +138,6 @@ if (!$stmt->fetch()) {
                             timer: 2000
                         });
 
-                        // Agregar miniatura a la galería local
                         const gallery = document.getElementById('local_gallery');
                         const imgDiv = document.createElement('div');
                         imgDiv.className = "aspect-square rounded-lg bg-gray-200 overflow-hidden shadow-sm";
@@ -156,7 +153,6 @@ if (!$stmt->fetch()) {
                     Swal.fire('Error', 'Fallo de conexión al subir la imagen.', 'error');
                 })
                 .finally(() => {
-                    // Resetear inputs para poder subir la misma foto otra vez si se deseara
                     event.target.value = '';
                 });
         }

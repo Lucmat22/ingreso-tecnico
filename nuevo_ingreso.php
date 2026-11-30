@@ -9,7 +9,6 @@ $stmt->execute([':token' => $session_token]);
 $qr_upload_link = APP_URL . "qr_upload.php?session=" . $session_token;
 $qr_image_url = "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" . urlencode($qr_upload_link);
 
-// Obtener lista de usuarios para que el admin/recepcionista elija al responsable
 $stmt_usr = $pdo->query("SELECT id, nombre_completo, rol FROM usuarios ORDER BY nombre_completo ASC");
 $lista_usuarios = $stmt_usr->fetchAll();
 ?>
@@ -90,7 +89,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
             class="space-y-8 bg-white p-6 shadow sm:rounded-lg mb-8">
             <input type="hidden" name="session_token" value="<?= $session_token ?>">
 
-            <!-- SECCIÓN 1: DATOS DEL CLIENTE -->
+
             <div>
                 <h3 class="text-xl section-title"><i class="fas fa-user mr-2"></i> 1. Datos del Cliente</h3>
                 <div class="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6 border p-4 rounded-lg bg-gray-50">
@@ -134,7 +133,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                 </div>
             </div>
 
-            <!-- SECCIÓN 2: DATOS DEL EQUIPO Y CHECKLIST DINÁMICO -->
+
             <div>
                 <h3 class="text-xl section-title"><i class="fas fa-laptop-medical mr-2"></i> 2. Datos del Equipo y
                     Checklist</h3>
@@ -177,14 +176,14 @@ $lista_usuarios = $stmt_usr->fetchAll();
                     </div>
                 </div>
 
-                <!-- Detalles de Hardware Avanzados (Fase 6/7) -->
+
                 <div class="mt-4 pb-6 border-b border-gray-200">
                     <h4 class="text-md font-bold text-gray-800 mb-3"><i
                             class="fas fa-microchip mr-2 text-blue-600"></i>Especificaciones Internas de Hardware</h4>
                     <div
                         class="grid grid-cols-1 gap-y-4 gap-x-4 sm:grid-cols-12 bg-gray-50 border border-gray-200 p-4 rounded-lg shadow-sm">
 
-                        <!-- RAM -->
+
                         <div class="sm:col-span-12 md:col-span-5">
                             <label class="block text-xs font-bold text-gray-600 uppercase">Memoria RAM</label>
                             <div class="flex mt-1 space-x-2">
@@ -204,7 +203,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                             </div>
                         </div>
 
-                        <!-- PANTALLA -->
+
                         <div class="sm:col-span-12 md:col-span-3">
                             <label class="block text-xs font-bold text-gray-600 uppercase">Pantalla</label>
                             <div class="flex mt-1 space-x-2">
@@ -214,7 +213,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                             </div>
                         </div>
 
-                        <!-- CPU y GPU -->
+
                         <div class="sm:col-span-6 mt-2">
                             <label class="block text-xs font-bold text-gray-600 uppercase">Procesador (CPU)</label>
                             <input type="text" name="hw_procesador" placeholder="Ej. Intel Core i5-1135G7"
@@ -226,7 +225,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                                 class="mt-1 shadow-sm block w-full sm:text-sm border-gray-300 rounded-md py-2 px-3 border">
                         </div>
 
-                        <!-- ALMACENAMIENTO DINÁMICO (Fase 7) -->
+
                         <div class="sm:col-span-12 mt-4 border-t border-gray-200 pt-4">
                             <div class="flex justify-between items-center mb-2">
                                 <label class="block text-xs font-bold text-gray-600 uppercase">Unidades de
@@ -236,7 +235,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                                         class="fas fa-plus mr-1"></i>Añadir Disco</button>
                             </div>
                             <div id="contenedor-discos" class="space-y-2">
-                                <!-- Plantilla Disco 1 -->
+
                                 <div
                                     class="disco-row flex items-center space-x-2 bg-white p-2 rounded border border-gray-200 shadow-sm relative pr-8">
                                     <input type="number" name="disco_capacidad[]" placeholder="Capac."
@@ -265,7 +264,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                     </div>
                 </div>
 
-                <!-- CHECKLIST LAPTOP (Por defecto visible) -->
+
                 <div id="checklist_laptop"
                     class="bg-blue-50 p-4 rounded-lg border border-blue-100 flex flex-wrap gap-x-8 gap-y-3">
                     <label class="inline-flex items-center font-medium w-full mb-1 text-blue-800"><i
@@ -287,7 +286,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                             enciende</span></label>
                 </div>
 
-                <!-- CHECKLIST PC (Por defecto oculto) -->
+
                 <div id="checklist_pc"
                     class="bg-blue-50 p-4 rounded-lg border border-blue-100 flex flex-wrap gap-x-8 gap-y-3 hidden">
                     <label class="inline-flex items-center font-medium w-full mb-1 text-blue-800"><i
@@ -316,7 +315,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                     </div>
                 </div>
 
-                <!-- CHECKLIST UNIVERSAL DE PERIFÉRICOS (Fase 6) -->
+
                 <div class="mt-4 bg-gray-50 border border-gray-200 p-4 rounded-lg flex flex-wrap gap-x-8 gap-y-3">
                     <label class="inline-flex items-center font-bold w-full mb-1 text-gray-800"><i
                             class="fas fa-usb mr-2 text-gray-600"></i>Periféricos Generales (Ambos Equipos):</label>
@@ -328,7 +327,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                             Ok</span></label>
                 </div>
 
-                <!-- ACCESO AL SISTEMA OPERATIVO Y ESTADO FÍSICO -->
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                     <div>
                         <label for="password_equipo" class="block text-sm font-medium text-gray-700">Contraseña / PIN
@@ -353,7 +352,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                 </div>
             </div>
 
-            <!-- SECCIÓN 3: DIAGNÓSTICO / TRABAJO A REALIZAR -->
+
             <div>
                 <h3 class="text-xl section-title"><i class="fas fa-clipboard-list mr-2"></i> 3. Diagnóstico / Trabajo a
                     Realizar</h3>
@@ -362,7 +361,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                     required
                     placeholder="Describa el problema reportado por el cliente, fallas observadas y posibles soluciones planteadas."></textarea>
 
-                <!-- PIEZAS / REPUESTO DINÁMICO (Fase 7) -->
+
                 <div class="mt-4 border-t border-gray-200 pt-4">
                     <div class="flex justify-between items-center mb-2">
                         <label class="block text-sm font-bold text-gray-700">Refacciones / Piezas de Reemplazo (Si se
@@ -373,7 +372,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                         </button>
                     </div>
                     <div id="contenedor-repuestos" class="space-y-2">
-                        <!-- Plantilla Repuesto 1 -->
+
                         <div class="repuesto-row flex space-x-2 relative pr-8">
                             <input type="text" name="rep_antigua[]" placeholder="Ej. Batería inflada"
                                 class="w-1/3 shadow-sm sm:text-sm border-gray-300 rounded-md py-1.5 px-2 border">
@@ -388,7 +387,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                     </div>
                 </div>
 
-                <!-- CONSENTIMIENTO -->
+
                 <div class="mt-4 pt-4 border-t border-gray-200">
                     <label
                         class="inline-flex items-center cursor-pointer p-3 bg-yellow-50 rounded-md border border-yellow-200 w-full hover:bg-yellow-100 transition-colors">
@@ -403,7 +402,7 @@ $lista_usuarios = $stmt_usr->fetchAll();
                 </div>
             </div>
 
-            <!-- SECCIÓN 4: FOTOGRAFÍAS VÍA QR -->
+
             <div>
                 <h3 class="text-xl section-title flex justify-between items-center">
                     <span><i class="fas fa-camera mr-2"></i> 4. Evidencia Fotográfica (Opcional)</span>
@@ -467,7 +466,6 @@ $lista_usuarios = $stmt_usr->fetchAll();
     </main>
 
     <script>
-        // Lógica de UI - Toggle de Listas
         function toggleChecklists() {
             const isLaptop = document.querySelector('input[name="equipo_tipo"][value="Laptop"]').checked;
             if (isLaptop) {
@@ -480,8 +478,6 @@ $lista_usuarios = $stmt_usr->fetchAll();
         }
 
         $(document).ready(function () {
-            // API PÚBLICA DE CÉDULAS - Ecuador (Usando un endpoint público genérico, esto puede cambiar si la API se cae)
-            // Se usa "https://api.dinardap.gob.ec/" o servicios gratuitos como deferidos (Ejemplo de servicio público json)
             $('#btn_buscar_cedula').click(function () {
                 var cedula = $('#cedula').val().trim();
                 if (cedula.length !== 10 && cedula.length !== 13) {
@@ -493,7 +489,6 @@ $lista_usuarios = $stmt_usr->fetchAll();
 
                 $('#btn_buscar_cedula').html('<i class="fas fa-spinner fa-spin"></i>');
 
-                // Consumir el proxy interno para evadir CORS
                 $.ajax({
                     url: 'proxy_cedula.php?cedula=' + cedula,
                     type: 'GET',
@@ -504,7 +499,6 @@ $lista_usuarios = $stmt_usr->fetchAll();
                         if (response.success && response.data) {
                             var data = response.data;
 
-                            // Si vino de la BD Local (CRM)
                             if (response.source === 'local') {
                                 $('#nombres').val(data.nombres);
                                 $('#celular').val(data.celular);
@@ -513,12 +507,11 @@ $lista_usuarios = $stmt_usr->fetchAll();
                                 return;
                             }
 
-                            // Si vino de la API externa
                             if (data.nombres && data.apellidos) {
                                 $('#nombres').val(data.nombres + ' ' + data.apellidos);
                                 Toast.fire({ icon: "success", title: "Cédula encontrada en Registro Público." });
                             } else if (data.razonSocial) {
-                                $('#nombres').val(data.razonSocial); // caso RUC de empresa
+                                $('#nombres').val(data.razonSocial);
                                 Toast.fire({ icon: "success", title: "RUC Empresarial encontrado." });
                             } else if (data.apellidopaterno && data.nombres) {
                                 $('#nombres').val(data.nombres + ' ' + data.apellidopaterno + ' ' + (data.apellidomaterno || ''));
@@ -539,21 +532,17 @@ $lista_usuarios = $stmt_usr->fetchAll();
             });
 
             function startSyncLoop() {
-                // Revisa fotos cada 2s
                 setInterval(() => {
                     fetchFotos();
                     if ($('#fotos-completadas input[type="hidden"]').length >= Math.max(1, $('#max_fotos').val())) {
                         Toast.fire({ icon: "info", title: "Carga de fotos completa. Revise y envíe el formulario." });
-                        // Opcional: Podrías detener el intervalo si quieres.
                     }
                 }, 2000);
             }
 
-            // --- SCRIPTS DINAMICOS FASE 7 (Almacenamiento y Repuestos) ---
             function agregarDisco() {
                 const container = document.getElementById('contenedor-discos');
                 const clone = container.firstElementChild.cloneNode(true);
-                // resetiar valores
                 clone.querySelector('input[name="disco_capacidad[]"]').value = '';
                 clone.querySelector('input[name="disco_serie[]"]').value = '';
                 clone.querySelector('.btn-eliminar-disco').classList.remove('hidden');
@@ -568,7 +557,6 @@ $lista_usuarios = $stmt_usr->fetchAll();
                     panel.classList.remove('hidden');
                 } else {
                     panel.classList.add('hidden');
-                    // Opcional: limpiar los valores si se desmarca
                 }
             }
 
@@ -585,7 +573,6 @@ $lista_usuarios = $stmt_usr->fetchAll();
             function eliminarFila(btn) {
                 const row = btn.parentElement;
                 const container = row.parentElement;
-                // Solo elimina si hay mas de 1
                 if (container.children.length > 1) {
                     row.remove();
                 }
@@ -606,7 +593,6 @@ $lista_usuarios = $stmt_usr->fetchAll();
                 });
             }
 
-            // Polling de fotos vía AJAX
             const sessionToken = "<?= $session_token ?>";
 
             function fetchFotos() {

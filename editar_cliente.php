@@ -14,7 +14,6 @@ if (!$id) {
 
 $mensaje = '';
 
-// Si se recibe un POST para guardar cambios del cliente
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $cedula = trim($_POST['cedula_ruc']);
@@ -27,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $mensaje = "<div class='bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4'>Datos del cliente actualizados correctamente.</div>";
     } catch (PDOException $e) {
-        if ($e->getCode() == 23000) { // Código genérico para constraint violation (ej. Duplicate entry)
+        if ($e->getCode() == 23000) {
             $mensaje = "<div class='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4'>Error: Ya existe otro cliente con esa cédula/RUC.</div>";
         } else {
             $mensaje = "<div class='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4'>Error al actualizar: " . htmlspecialchars($e->getMessage()) . "</div>";
@@ -35,7 +34,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Cargar datos del Cliente
 $stmt = $pdo->prepare("SELECT * FROM clientes WHERE id = ?");
 $stmt->execute([$id]);
 $cliente = $stmt->fetch();
@@ -44,7 +42,6 @@ if (!$cliente) {
     die("Cliente no encontrado.");
 }
 
-// Cargar historial de equipos del cliente
 $stmt_historial = $pdo->prepare("
     SELECT i.id, i.numero_ingreso, i.creado_en, i.equipo_tipo, i.equipo_marca, i.equipo_modelo, i.ruta_pdf, u.nombre_completo AS tecnico 
     FROM ingresos i 
@@ -68,7 +65,7 @@ $historial = $stmt_historial->fetchAll();
 </head>
 
 <body class="bg-gray-50 pb-12">
-    <!-- Navbar -->
+
     <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-16 items-center">
             <div class="text-xl font-bold text-gray-800"><i class="fas fa-user-edit text-blue-600 mr-2"></i> Perfil:
@@ -83,7 +80,7 @@ $historial = $stmt_historial->fetchAll();
         <?= $mensaje ?>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Columna Izquierda: Formulario de Edición -->
+
             <div class="lg:col-span-1">
                 <div class="bg-white shadow sm:rounded-lg border border-gray-200 sticky top-24">
                     <div class="px-4 py-4 border-b border-gray-200 bg-gray-50">
@@ -134,7 +131,7 @@ $historial = $stmt_historial->fetchAll();
                 </div>
             </div>
 
-            <!-- Columna Derecha: Historial de Equipos -->
+
             <div class="lg:col-span-2">
                 <div class="bg-white shadow sm:rounded-lg border border-gray-200">
                     <div class="px-4 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">

@@ -11,7 +11,6 @@ if (empty($session_token)) {
     exit;
 }
 
-// Validar que la sesión exista y esté activa
 $stmt = $pdo->prepare("SELECT id FROM sesiones_qr WHERE session_token = :token AND estado = 'activa'");
 $stmt->execute([':token' => $session_token]);
 if (!$stmt->fetch()) {
@@ -19,7 +18,6 @@ if (!$stmt->fetch()) {
     exit;
 }
 
-// 1. Manejar subida de foto (Desde el celular)
 if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isset($_FILES['foto']) || $_FILES['foto']['error'] !== UPLOAD_ERR_OK) {
         echo json_encode(['success' => false, 'message' => 'Error al subir la imagen.']);
@@ -31,7 +29,6 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $fileSize = $_FILES['foto']['size'];
     $fileType = $_FILES['foto']['type'];
 
-    // Extensiones permitidas
     $allowedfileExtensions = array('jpg', 'gif', 'png', 'jpeg', 'webp');
     $fileNameCmps = explode(".", $fileName);
     $fileExtension = strtolower(end($fileNameCmps));
@@ -41,18 +38,15 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // Carpeta de destino
     $uploadFileDir = './uploads/temp/';
     if (!is_dir($uploadFileDir)) {
         mkdir($uploadFileDir, 0755, true);
     }
 
-    // Nombre único
     $newFileName = md5(time() . $fileName) . '.' . $fileExtension;
     $dest_path = $uploadFileDir . $newFileName;
 
     if (move_uploaded_file($fileTmpPath, $dest_path)) {
-        // Guardar registro en BD asociado a la sesión
         $stmt_insert = $pdo->prepare("INSERT INTO fotos_temporales (session_token, ruta_archivo) VALUES (:token, :ruta)");
         $stmt_insert->execute([
             ':token' => $session_token,
@@ -71,7 +65,6 @@ if ($action === 'upload' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// 2. Listar fotos de la sesión (Para la computadora)
 if ($action === 'list' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $stmt_fotos = $pdo->prepare("SELECT id, ruta_archivo FROM fotos_temporales WHERE session_token = :token ORDER BY creado_en DESC");
     $stmt_fotos->execute([':token' => $session_token]);
@@ -79,7 +72,6 @@ if ($action === 'list' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 
     $result = [];
     foreach ($fotos as $f) {
-        // Para previsualizar desde web
         $url_relativa = ltrim(str_replace('./', '', $f['ruta_archivo']), '/');
         $result[] = [
             'id' => $f['id'],
