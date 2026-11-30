@@ -1,0 +1,44 @@
+# --- Credenciales y entorno: NUNCA al repositorio ---
+.env
+.env.*
+!.env.example
+config.local.php
+
+# --- Certificados y claves: NUNCA al repositorio ---
+*.p12
+*.pfx
+*.key
+*.pem
+*.crt
+
+# --- Subidas de usuarios (fotos, firmas, certificados, PDFs) ---
+uploads/*
+!uploads/.gitkeep
+!uploads/firmas/
+uploads/firmas/*
+!uploads/firmas/.gitkeep
+!uploads/temp/
+uploads/temp/*
+!uploads/temp/.gitkeep
+
+# --- Bases de datos y volcados (solo se versiona schema.sql) ---
+*.sql
+!schema.sql
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Dependencias (se instalan con Composer, ver README) ---
+/vendor/
+/tcpdf/
+/PHPMailer/
+
+# --- Sistema y editores ---
+*.log
+*.bak
+*.tmp
+desktop.ini
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,1 @@
+{"description":"Portal de ingreso de equipos para servicio tecnico - Lucmatek","license":"MIT","name":"lucmatek/ingreso-tecnico","require":{"php":">=7.4","phpmailer/phpmailer":"^6.9","tecnickcom/tcpdf":"^6.7"},"type":"project"}
